@@ -1,0 +1,12 @@
+build/
+compile_commands.json
+.cache/
+__pycache__/
+CLAUDE.md
+private/
+data/raw/
+data/inputs*/
+data/anon/inputs*/
+data/anon/results/
+results/
+data/anon/ec2_usage_team/
