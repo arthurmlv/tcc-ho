@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(tcc_ho LANGUAGES CXX)
+project(tcc_ho LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,6 +32,14 @@ foreach(app calibrate simulate optimize)
   target_link_libraries(awsfit_${app} PRIVATE awsfit)
   target_compile_options(awsfit_${app} PRIVATE ${WARNINGS})
 endforeach()
+
+add_library(tcc_island_bridge src/island_bridge.cpp)
+target_link_libraries(tcc_island_bridge PUBLIC awsfit)
+target_compile_options(tcc_island_bridge PRIVATE ${WARNINGS})
+
+if(EXISTS ${CMAKE_SOURCE_DIR}/private/rechepim/CMakeLists.txt)
+  add_subdirectory(private/rechepim)
+endif()
 
 enable_testing()
 add_executable(awsfit_tests tests/test_main.cpp)

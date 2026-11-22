@@ -7,7 +7,10 @@
 #include <vector>
 
 #include "awsfit/fitness.hpp"
+#include "tcc_ho/GeneticAlgorithm.h"
+#include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
+#include "tcc_ho/ParticleSwarmOptimization.h"
 #include "tcc_ho/TestFunctions.h"
 
 using namespace awsfit;
@@ -254,6 +257,49 @@ void test_ho() {
     check("HO<float> converges on the sphere F1", sphere_f.getBestScore() < 1e-6f);
 }
 
+template <class Algo>
+void check_algorithm(const char* name, double sphere_tol, long evals_per_iter) {
+    auto shifted_sphere = [](std::span<const double> x) {
+        double s = 0;
+        for (double v : x) s += (v - 0.3) * (v - 0.3);
+        return s;
+    };
+    for (std::size_t dim : {std::size_t{10}, std::size_t{7}}) {
+        const std::vector<double> lb(dim, 0.0), ub(dim, 1.0);
+        Algo opt(30, 200, lb, ub, shifted_sphere, 11, 0);
+        opt.optimize();
+        const auto curve = opt.getConvergenceCurve();
+        std::printf("  %-4s shifted sphere (%zu-D): best %.3e after %ld evaluations\n", name, dim, opt.getBestScore(),
+                    opt.getEvaluations());
+        const std::string tag = std::string(name) + " " + std::to_string(dim) + "-D: ";
+        check(tag + "converges on a shifted sphere", opt.getBestScore() < sphere_tol);
+        check(tag + "curve is non-increasing", std::is_sorted(curve.rbegin(), curve.rend()));
+        check(tag + "evaluation count = N + T x per-iteration", opt.getEvaluations() == 30 + 200L * evals_per_iter);
+        bool inside = true;
+        for (double v : opt.getBestPosition()) inside = inside && v >= 0.0 && v <= 1.0;
+        check(tag + "best position inside the bounds", inside);
+        Algo again(30, 200, lb, ub, shifted_sphere, 11, 0);
+        again.optimize();
+        check(tag + "same seed gives the same result", again.getBestScore() == opt.getBestScore());
+    }
+    const std::vector<double> lb(4, 0.0), ub(4, 1.0);
+    Algo opt(6, 5, lb, ub, shifted_sphere, 3, 0);
+    std::vector<double> pos(6 * 4, 0.9), val(6, 4 * 0.36);
+    for (int k = 0; k < 4; ++k) pos[2 * 4 + k] = 0.3;
+    val[2] = 0.0;
+    opt.load(pos, val);
+    check(std::string(name) + ": load() adopts the population and its best", opt.getBestScore() == 0.0);
+    for (int t = 1; t <= 5; ++t) opt.iterate(t);
+    check(std::string(name) + ": best never gets worse after load()", opt.getBestScore() == 0.0);
+}
+
+void test_other_algorithms() {
+    std::printf("GA, PSO and GOA\n");
+    check_algorithm<GeneticAlgorithm<double>>("GA", 1e-3, 29);
+    check_algorithm<ParticleSwarmOptimization<double>>("PSO", 1e-6, 30);
+    check_algorithm<GrasshopperOptimization<double>>("GOA", 1e-2, 30);
+}
+
 }
 
 int main() {
@@ -263,6 +309,7 @@ int main() {
     test_scale_invariance();
     test_fitness();
     test_ho();
+    test_other_algorithms();
     std::printf("\n%d/%d checks passed\n", g_checks - g_failed, g_checks);
     return g_failed == 0 ? 0 : 1;
 }
