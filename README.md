@@ -30,8 +30,10 @@ No Windows com MinGW: `cmake -S . -B build -G "MinGW Makefiles"`.
 
 ```bash
 ./build/awsfit_optimize --inputs data/anon_inputs --t0 24840 --t1 25560 --pop 30 --iter 500 --seed 1 --skip-baselines --out results
-./build/awsfit_simulate --inputs data/anon_inputs --t0 24840 --t1 25560 --contract results/ho_portfolio.csv
+./build/awsfit_simulate --inputs data/anon_inputs --t0 24840 --t1 25560 --contract results/portfolio.csv
 ```
+
+Algoritmo: `--algo ho` (padrão), `ga`, `pso` ou `goa`. Com `--evals N` o número de iterações é calculado para gastar N avaliações.
 
 Limite exato por programação linear na mesma janela:
 

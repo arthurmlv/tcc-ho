@@ -8,7 +8,10 @@
 #include "args.hpp"
 #include "awsfit/contract.hpp"
 #include "report.hpp"
+#include "tcc_ho/GeneticAlgorithm.h"
+#include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
+#include "tcc_ho/ParticleSwarmOptimization.h"
 
 using namespace awsfit;
 
@@ -78,15 +81,40 @@ int main(int argc, char** argv) try {
     const long evals_before = fit.evaluations();
     const auto h0 = std::chrono::steady_clock::now();
     const std::vector<double> lb(fit.dim(), 0.0), ub(fit.dim(), 1.0);
-    HippopotamusOptimization<double> ho(pop, iterations, lb, ub, [&](std::span<const double> x) { return fit.evaluate(x); },
-                                        seed, log_every);
-    ho.optimize();
-    const auto best_x = ho.getBestPosition();
+    const auto objective = [&](std::span<const double> x) { return fit.evaluate(x); };
+    const std::string algo = a.str("algo", "ho");
+    const long budget = static_cast<long>(a.num("evals", 0.0));
+    std::vector<double> best_x;
+    std::vector<double> curve;
+    double best_f = 0;
+    std::string label;
+    auto run_single = [&](auto&& make) {
+        auto probe = make(pop, 1);
+        const int iters = budget > 0 ? std::max(1, static_cast<int>((budget - pop) / probe->evaluationsPerIteration()))
+                                     : iterations;
+        auto opt = make(pop, iters);
+        opt->optimize();
+        best_x.assign(opt->getBestPosition().begin(), opt->getBestPosition().end());
+        curve.assign(opt->getConvergenceCurve().begin(), opt->getConvergenceCurve().end());
+        best_f = opt->getBestScore();
+        label = std::string(opt->name()) + " (" + std::to_string(pop) + " agents, " + std::to_string(iters) + " iterations)";
+    };
+    if (algo == "ho") {
+        run_single([&](int n, int it) { return std::make_unique<HippopotamusOptimization<double>>(n, it, lb, ub, objective, seed, log_every); });
+    } else if (algo == "ga") {
+        run_single([&](int n, int it) { return std::make_unique<GeneticAlgorithm<double>>(n, it, lb, ub, objective, seed, log_every); });
+    } else if (algo == "pso") {
+        run_single([&](int n, int it) { return std::make_unique<ParticleSwarmOptimization<double>>(n, it, lb, ub, objective, seed, log_every); });
+    } else if (algo == "goa") {
+        run_single([&](int n, int it) { return std::make_unique<GrasshopperOptimization<double>>(n, it, lb, ub, objective, seed, log_every); });
+    } else {
+        throw std::runtime_error("--algo must be ho, ga, pso or goa");
+    }
     struct {
         std::vector<double> best_x;
         std::span<const double> curve;
         double best_f;
-    } res{{best_x.begin(), best_x.end()}, ho.getConvergenceCurve(), ho.getBestScore()};
+    } res{best_x, curve, best_f};
     const double ho_secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - h0).count();
 
     std::printf("\n%-52s %14s\n", "Fitness F(x) over the window", "cost $");
@@ -94,12 +122,12 @@ int main(int argc, char** argv) try {
     std::printf("%-52s %14.2f\n", "Real contract (existing.csv replayed)", f_actual);
     std::printf("%-52s %14.2f   (%s = %.4f, %.1fs)\n", "Best single instrument (golden section)", f_single,
                 fit.variables()[i_single].name.c_str(), x_single, single_secs);
-    std::printf("%-52s %14.2f   (%ld evals, %.1fs)\n", "Hippopotamus Optimization", res.best_f,
+    std::printf("%-52s %14.2f   (%ld evals, %.1fs)\n", label.c_str(), res.best_f,
                 fit.evaluations() - evals_before, ho_secs);
-    std::printf("  HO vs real contract: %+.2f%%   HO vs x = 0: %+.2f%%\n\n", 100 * (res.best_f / f_actual - 1),
+    std::printf("  vs real contract: %+.2f%%   vs x = 0: %+.2f%%\n\n", 100 * (res.best_f / f_actual - 1),
                 100 * (res.best_f / f_zero - 1));
 
-    print_breakdown("Best portfolio found by HO:", fit.breakdown(res.best_x));
+    print_breakdown("Best portfolio found:", fit.breakdown(res.best_x));
     std::vector<Commitment> best = fit.decode(res.best_x);
     std::sort(best.begin(), best.end(), [](const Commitment& x, const Commitment& y) {
         if (x.instrument != y.instrument) return static_cast<int>(x.instrument) > static_cast<int>(y.instrument);
@@ -111,11 +139,11 @@ int main(int argc, char** argv) try {
         std::printf("  %-30s %14.3f %s\n", c.id.c_str(), c.amount, c.instrument == Instrument::RI ? "units/h" : "$/h");
     }
 
-    save_contract(out + "/ho_portfolio.csv", best, pr);
-    std::ofstream curve(out + "/ho_convergence.csv");
-    curve << "iteration,best_fitness\n";
-    for (size_t t = 0; t < res.curve.size(); ++t) curve << t + 1 << ',' << res.curve[t] << '\n';
-    std::printf("\nWrote %s/ho_portfolio.csv (contract format, replay it with awsfit_simulate) and %s/ho_convergence.csv\n",
+    save_contract(out + "/portfolio.csv", best, pr);
+    std::ofstream curve_file(out + "/convergence.csv");
+    curve_file << "iteration,best_fitness\n";
+    for (size_t t = 0; t < res.curve.size(); ++t) curve_file << t + 1 << ',' << res.curve[t] << '\n';
+    std::printf("\nWrote %s/portfolio.csv (contract format, replay it with awsfit_simulate) and %s/convergence.csv\n",
                 out.c_str(), out.c_str());
     return 0;
 } catch (const std::exception& e) {

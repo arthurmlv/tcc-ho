@@ -55,7 +55,7 @@ for w, (a, b) in windows.items():
         for s in args.seeds.split(","):
             d = OUT / f"ho_{w}m_s{s}"
             d.mkdir(exist_ok=True)
-            jobs.append((f"HO {w}m seed {s}", d / "ho_portfolio.csv",
+            jobs.append((f"HO {w}m seed {s}", d / "portfolio.csv",
                          [BIN / f"awsfit_optimize{ext}", "--inputs", args.inputs, "--t0", a, "--t1", b,
                           "--pop", args.pop, "--iter", args.iter, "--seed", s, "--log-every", 100,
                           "--skip-baselines", "--out", d], d / "log.txt", w, f"HO s{s}"))
