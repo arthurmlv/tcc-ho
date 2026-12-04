@@ -22,6 +22,12 @@ No Windows com MinGW: `cmake -S . -B build -G "MinGW Makefiles"`.
 ./build/HippoOpt
 ```
 
+Qualquer algoritmo numa função, com orçamento de avaliações (saída: `algo,funcao,semente,melhor,avaliacoes,iteracoes,segundos`):
+
+```bash
+./build/tcc_benchmark --algo de --func F9 --pop 30 --evals 60000 --seed 1
+```
+
 ## Dados
 
 `data/anon_inputs/` tem 36 meses (2023-11 a 2026-10, 26,304 horas) de demanda horária anonimizada por pool, e `data/prices/` tem os preços públicos da AWS. A hora 0 é 2023-11-01 00:00 UTC; `actual_hourly.csv` dá o horário de cada hora. Exemplo: setembro/2026 = `--t0 24840 --t1 25560`.
@@ -33,7 +39,7 @@ No Windows com MinGW: `cmake -S . -B build -G "MinGW Makefiles"`.
 ./build/awsfit_simulate --inputs data/anon_inputs --t0 24840 --t1 25560 --contract results/portfolio.csv
 ```
 
-Algoritmo: `--algo ho` (padrão), `ga`, `pso` ou `goa`. Com `--evals N` o número de iterações é calculado para gastar N avaliações.
+Algoritmo: `--algo ho` (padrão), `ga`, `de`, `pso` ou `goa`. Com `--evals N` o número de iterações é calculado para gastar N avaliações.
 
 Limite exato por programação linear na mesma janela:
 

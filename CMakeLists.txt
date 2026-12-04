@@ -19,6 +19,9 @@ add_library(tcc_ho INTERFACE)
 target_include_directories(tcc_ho INTERFACE include)
 
 add_executable(HippoOpt apps/ho_cli.cpp)
+add_executable(tcc_benchmark apps/benchmark.cpp)
+target_link_libraries(tcc_benchmark PRIVATE tcc_ho)
+target_include_directories(tcc_benchmark PRIVATE apps)
 target_link_libraries(HippoOpt PRIVATE tcc_ho)
 target_compile_options(HippoOpt PRIVATE ${WARNINGS})
 

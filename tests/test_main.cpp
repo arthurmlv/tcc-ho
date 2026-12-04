@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "awsfit/fitness.hpp"
+#include "tcc_ho/DifferentialEvolution.h"
 #include "tcc_ho/GeneticAlgorithm.h"
 #include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
@@ -294,8 +295,9 @@ void check_algorithm(const char* name, double sphere_tol, long evals_per_iter) {
 }
 
 void test_other_algorithms() {
-    std::printf("GA, PSO and GOA\n");
+    std::printf("GA, DE, PSO and GOA\n");
     check_algorithm<GeneticAlgorithm<double>>("GA", 1e-3, 29);
+    check_algorithm<DifferentialEvolution<double>>("DE", 1e-3, 30);
     check_algorithm<ParticleSwarmOptimization<double>>("PSO", 1e-6, 30);
     check_algorithm<GrasshopperOptimization<double>>("GOA", 1e-2, 30);
 }
