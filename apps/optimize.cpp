@@ -9,7 +9,6 @@
 #include "awsfit/contract.hpp"
 #include "report.hpp"
 #include "tcc_ho/DifferentialEvolution.h"
-#include "tcc_ho/GeneticAlgorithm.h"
 #include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
 #include "tcc_ho/ParticleSwarmOptimization.h"
@@ -102,8 +101,6 @@ int main(int argc, char** argv) try {
     };
     if (algo == "ho") {
         run_single([&](int n, int it) { return std::make_unique<HippopotamusOptimization<double>>(n, it, lb, ub, objective, seed, log_every); });
-    } else if (algo == "ga") {
-        run_single([&](int n, int it) { return std::make_unique<GeneticAlgorithm<double>>(n, it, lb, ub, objective, seed, log_every); });
     } else if (algo == "de") {
         run_single([&](int n, int it) { return std::make_unique<DifferentialEvolution<double>>(n, it, lb, ub, objective, seed, log_every); });
     } else if (algo == "pso") {
@@ -111,7 +108,7 @@ int main(int argc, char** argv) try {
     } else if (algo == "goa") {
         run_single([&](int n, int it) { return std::make_unique<GrasshopperOptimization<double>>(n, it, lb, ub, objective, seed, log_every); });
     } else {
-        throw std::runtime_error("--algo must be ho, ga, de, pso or goa");
+        throw std::runtime_error("--algo must be ho, de, pso or goa");
     }
     struct {
         std::vector<double> best_x;

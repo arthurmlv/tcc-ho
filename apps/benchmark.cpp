@@ -6,7 +6,6 @@
 
 #include "args.hpp"
 #include "tcc_ho/DifferentialEvolution.h"
-#include "tcc_ho/GeneticAlgorithm.h"
 #include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
 #include "tcc_ho/ParticleSwarmOptimization.h"
@@ -29,11 +28,10 @@ int main(int argc, char** argv) try {
         const auto& ub = info.upperBound;
         const auto& f = info.function;
         if (algo == "ho") return std::make_unique<HippopotamusOptimization<double>>(pop, iters, lb, ub, f, seed, 0);
-        if (algo == "ga") return std::make_unique<GeneticAlgorithm<double>>(pop, iters, lb, ub, f, seed, 0);
         if (algo == "de") return std::make_unique<DifferentialEvolution<double>>(pop, iters, lb, ub, f, seed, 0);
         if (algo == "pso") return std::make_unique<ParticleSwarmOptimization<double>>(pop, iters, lb, ub, f, seed, 0);
         if (algo == "goa") return std::make_unique<GrasshopperOptimization<double>>(pop, iters, lb, ub, f, seed, 0);
-        throw std::runtime_error("--algo must be ho, ga, de, pso or goa");
+        throw std::runtime_error("--algo must be ho, de, pso or goa");
     };
 
     int iters = iters_arg;
