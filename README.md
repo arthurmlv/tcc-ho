@@ -39,7 +39,7 @@ Qualquer algoritmo numa função, com orçamento de avaliações (saída: `algo,
 ./build/awsfit_simulate --inputs data/anon_inputs --t0 24840 --t1 25560 --contract results/portfolio.csv
 ```
 
-Algoritmo: `--algo ho` (padrão), `ga`, `de`, `pso` ou `goa`. Com `--evals N` o número de iterações é calculado para gastar N avaliações.
+Algoritmo: `--algo ho` (padrão), `de`, `pso` ou `goa`. Com `--evals N` o número de iterações é calculado para gastar N avaliações.
 
 Limite exato por programação linear na mesma janela:
 

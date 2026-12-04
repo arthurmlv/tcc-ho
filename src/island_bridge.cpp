@@ -11,7 +11,6 @@
 #include "awsfit/contract.hpp"
 #include "awsfit/fitness.hpp"
 #include "tcc_ho/DifferentialEvolution.h"
-#include "tcc_ho/GeneticAlgorithm.h"
 #include "tcc_ho/GrasshopperOptimization.h"
 #include "tcc_ho/HippopotamusOptimization.h"
 #include "tcc_ho/ParticleSwarmOptimization.h"
@@ -27,7 +26,6 @@ std::unique_ptr<Algo> make_algorithm(char code, int agents, int generations, con
                                      const std::vector<double>& ub, Algo::Objective f, unsigned long long seed) {
     switch (code) {
         case 'H': return std::make_unique<HippopotamusOptimization<double>>(agents, generations, lb, ub, f, seed, 0);
-        case 'G': return std::make_unique<GeneticAlgorithm<double>>(agents, generations, lb, ub, f, seed, 0);
         case 'D': return std::make_unique<DifferentialEvolution<double>>(agents, generations, lb, ub, f, seed, 0);
         case 'P': return std::make_unique<ParticleSwarmOptimization<double>>(agents, generations, lb, ub, f, seed, 0);
         case 'O': return std::make_unique<GrasshopperOptimization<double>>(agents, generations, lb, ub, f, seed, 0);
