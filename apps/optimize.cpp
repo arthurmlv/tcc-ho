@@ -41,7 +41,7 @@ int main(int argc, char** argv) try {
     const bool skip_baselines = a.has("skip-baselines");
     const std::vector<Commitment> existing = skip_baselines && a.str("mode", "replace") == "replace"
                                                  ? std::vector<Commitment>{}
-                                                 : load_contract(in + "/existing.csv", pr);
+                                                 : load_contract(a.str("existing", in + "/existing.csv"), pr);
 
     FitnessConfig cfg = edp_from_args(a, {});
     cfg.payment = a.str("payment", cfg.payment);
