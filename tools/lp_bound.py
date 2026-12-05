@@ -13,6 +13,7 @@ ap.add_argument("--payment", default="All Upfront")
 ap.add_argument("--terms", default="1yr,3yr")
 ap.add_argument("--t0", type=int, default=0)
 ap.add_argument("--t1", type=int, default=-1)
+ap.add_argument("--existing", default="")
 args = ap.parse_args()
 
 pools = pd.read_csv(f"{args.inputs}/pools.csv")
@@ -72,7 +73,16 @@ c = np.array(cost + cov_cost)
 A = coo_matrix((vals, (rows, cols)), shape=(row, col)).tocsr()
 print(f"LP: {col:,} variables, {row:,} constraints, {A.nnz:,} non-zeros")
 t0 = time.time()
-res = linprog(c, A_ub=A, b_ub=np.array(rhs), bounds=(0, None), method="highs")
+held = np.zeros(n_plans)
+if args.existing:
+    ex = pd.read_csv(args.existing)
+    index = {(kind, term, "*" if p < 0 else pools.key[p]): j for j, (_, kind, term, p, _) in enumerate(plans)}
+    for r in ex.itertuples():
+        j = index.get((r.instrument, r.term, r.pool))
+        if j is not None:
+            held[j] += r.amount
+bounds = [(h, None) for h in held] + [(0, None)] * (col - n_plans)
+res = linprog(c, A_ub=A, b_ub=np.array(rhs), bounds=bounds, method="highs")
 if res.status != 0:
     raise SystemExit(res.message)
 lower_bound = res.fun + float((D * od).sum())
@@ -80,9 +90,9 @@ print(f"solved in {time.time() - t0:.1f}s  ->  LP lower bound on the fitness = {
 
 out = []
 for j, (name, kind, term, p, _) in enumerate(plans):
-    amount = res.x[j]
+    amount = res.x[j] - held[j]
     if amount > 1e-6:
         out.append(dict(id=name, instrument=kind, term=term, payment=args.payment,
                         pool="*" if p < 0 else pools.key[p], amount=round(amount, 6), start_hour=0, end_hour=""))
-pd.DataFrame(out).to_csv(args.out_contract, index=False)
+pd.DataFrame(out, columns=["id", "instrument", "term", "payment", "pool", "amount", "start_hour", "end_hour"]).to_csv(args.out_contract, index=False)
 print(f"{len(out)} commitments written to {args.out_contract} (replay with awsfit_simulate --contract ...)")

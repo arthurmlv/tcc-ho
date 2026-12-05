@@ -5,6 +5,7 @@
 #include <fstream>
 #include <memory>
 #include <numeric>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -69,13 +70,22 @@ extern "C" {
 
 const char* tcc_last_error(void) { return last_error.c_str(); }
 
-tcc_problem* tcc_problem_aws(const char* inputs, int t0, int t1) try {
+tcc_problem* tcc_problem_aws(const char* inputs, int t0, int t1) { return tcc_problem_aws_existing(inputs, t0, t1, nullptr, nullptr); }
+
+tcc_problem* tcc_problem_aws_existing(const char* inputs, int t0, int t1, const char* existing, const char* terms) try {
     auto p = std::make_unique<tcc_problem>();
     p->aws = std::make_unique<awsfit::Problem>(awsfit::Problem::load(inputs));
     awsfit::FitnessConfig cfg;
     cfg.t0 = t0;
     cfg.t1 = t1;
-    p->fitness = std::make_unique<awsfit::CostFitness>(*p->aws, cfg);
+    if (terms && *terms) {
+        cfg.terms.clear();
+        std::stringstream ss(terms);
+        for (std::string term; std::getline(ss, term, ',');) cfg.terms.push_back(term);
+    }
+    std::vector<awsfit::Commitment> fixed;
+    if (existing && *existing) fixed = awsfit::load_contract(existing, *p->aws);
+    p->fitness = std::make_unique<awsfit::CostFitness>(*p->aws, cfg, std::move(fixed));
     p->lb.assign(p->fitness->dim(), 0.0);
     p->ub.assign(p->fitness->dim(), 1.0);
     p->name = "aws";
