@@ -72,12 +72,33 @@ const char* tcc_last_error(void) { return last_error.c_str(); }
 
 tcc_problem* tcc_problem_aws(const char* inputs, int t0, int t1) { return tcc_problem_aws_existing(inputs, t0, t1, nullptr, nullptr); }
 
-tcc_problem* tcc_problem_aws_existing(const char* inputs, int t0, int t1, const char* existing, const char* terms) try {
+tcc_problem* tcc_problem_aws_existing(const char* inputs, int t0, int t1, const char* existing, const char* terms) {
+    return tcc_problem_aws_options(inputs, t0, t1, existing, terms, nullptr);
+}
+
+tcc_problem* tcc_problem_aws_options(const char* inputs, int t0, int t1, const char* existing, const char* terms, const char* options) try {
     auto p = std::make_unique<tcc_problem>();
     p->aws = std::make_unique<awsfit::Problem>(awsfit::Problem::load(inputs));
     awsfit::FitnessConfig cfg;
     cfg.t0 = t0;
     cfg.t1 = t1;
+    if (options && *options) {
+        std::stringstream ss(options);
+        for (std::string item; std::getline(ss, item, ';');) {
+            const auto eq = item.find('=');
+            if (eq == std::string::npos) throw std::invalid_argument("bad option " + item);
+            const std::string key = item.substr(0, eq), value = item.substr(eq + 1);
+            if (key == "base_q") cfg.base_quantile = std::stod(value);
+            else if (key == "pool_share" && value == "auto") cfg.pool_share_auto = true;
+            else if (key == "pool_share") cfg.pool_share = std::stod(value);
+            else if (key == "stable_months") cfg.stable_months = std::stoi(value);
+            else if (key == "stable_ratio") cfg.stable_ratio = std::stod(value);
+            else if (key == "pool_terms") {
+                std::stringstream ts(value);
+                for (std::string term; std::getline(ts, term, ',');) cfg.pool_terms.push_back(term);
+            } else throw std::invalid_argument("unknown option " + key);
+        }
+    }
     if (terms && *terms) {
         cfg.terms.clear();
         std::stringstream ss(terms);

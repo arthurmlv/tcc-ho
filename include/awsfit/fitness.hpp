@@ -19,6 +19,12 @@ struct FitnessConfig {
     bool use_ri = true;
     int max_pools = 0;
     double ri_granularity = 0.0;
+    double base_quantile = 1.0;
+    double pool_share = 1.0;
+    bool pool_share_auto = false;
+    std::vector<std::string> pool_terms;
+    int stable_months = 0;
+    double stable_ratio = 0.9;
 
     int t0 = 0;
     int t1 = -1;
@@ -66,6 +72,18 @@ private:
     std::vector<Commitment> fixed_;
     std::unique_ptr<Simulator> sim_;
     mutable std::atomic<long> evals_{0};
+
+    void cap_totals(std::vector<double>& a) const;
+    bool capped_ = false;
+    std::vector<double> pool_cap_;
+    std::vector<double> unit_factor_;
+    std::vector<double> csp_value_factor_;
+    std::vector<double> csp_unit_value_;
+    double csp_cap_ = 0;
+    double pool_share_ = 1.0;
+
+public:
+    double pool_share() const { return pool_share_; }
 };
 
 }

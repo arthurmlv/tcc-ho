@@ -222,6 +222,64 @@ void test_fitness() {
     check_near("EDP shortfall with 12% Marketplace cap", fs({0, 0, 0}), 17.6, 1e-12);
 }
 
+void test_base_load_cap() {
+    std::printf("Base-load cap and pool share\n");
+    Problem pr;
+    pr.T = 2;
+    pr.pools = {Pool{"a|r", "a", "r", "NU", 1.0, 100, true}};
+    pr.demand = {10, 6};
+    pr.rates["CSP|1yr|All Upfront"] = {0.6};
+    pr.rates["ISP|1yr|All Upfront"] = {0.5};
+    pr.rates["RI|1yr|All Upfront"] = {0.4};
+
+    FitnessConfig cfg;
+    cfg.terms = {"1yr"};
+    cfg.base_quantile = 0.0;
+    CostFitness fit(pr, cfg);
+    check_near("CSP capped at the base load value", fit.variables()[0].upper, 3.6, 1e-12);
+    check_near("ISP capped at the base load", fit.variables()[1].upper, 3.0, 1e-12);
+    check_near("RI capped at the base load", fit.variables()[2].upper, 6.0, 1e-12);
+    const auto full = fit.decode({1, 0, 1});
+    check_near("RI and CSP together stay within the base load", full.size() == 1 ? full[0].amount : -1, 6.0, 1e-12);
+
+    cfg.pool_share = 0.5;
+    CostFitness half(pr, cfg);
+    const auto mixed = half.decode({1, 0, 1});
+    check("pool share keeps CSP and RI", mixed.size() == 2);
+    check_near("pool share halves the RI", mixed.size() == 2 ? mixed[1].amount : -1, 3.0, 1e-12);
+    check_near("CSP fills the rest of the base load", mixed.size() == 2 ? mixed[0].amount : -1, 1.8, 1e-12);
+
+    cfg.pool_share = 0.0;
+    check("pool share 0 leaves only CSP", CostFitness(pr, cfg).dim() == 1);
+
+    Problem falling;
+    falling.T = 1460;
+    falling.pools = pr.pools;
+    falling.rates = pr.rates;
+    falling.demand.assign(1460, 10.0);
+    for (int t = 730; t < 1460; ++t) falling.demand[static_cast<size_t>(t)] = 5.0;
+    FitnessConfig st;
+    st.terms = {"1yr"};
+    st.base_quantile = 0.0;
+    st.stable_months = 2;
+    check("falling pool gets no RI or ISP", CostFitness(falling, st).dim() == 1);
+    falling.demand.assign(1460, 10.0);
+    check("stable pool keeps RI and ISP", CostFitness(falling, st).dim() == 3);
+
+    Problem two;
+    two.T = 1460;
+    two.pools = {Pool{"a|r", "a", "r", "NU", 1.0, 100, true}, Pool{"b|r", "b", "r", "NU", 1.0, 50, true}};
+    two.rates["CSP|1yr|All Upfront"] = {0.6, 0.6};
+    two.rates["ISP|1yr|All Upfront"] = {0.5, 0.5};
+    two.rates["RI|1yr|All Upfront"] = {0.4, 0.4};
+    two.demand.assign(2 * 1460, 10.0);
+    for (int t = 730; t < 1460; ++t) two.demand[static_cast<size_t>(2 * t + 1)] = 5.0;
+    st.pool_share_auto = true;
+    CostFitness autoshare(two, st);
+    check_near("automatic share = base load in stable pools", autoshare.pool_share(), 10.0 / 15.0, 1e-12);
+    check("only the stable pool gets RI and ISP", autoshare.dim() == 3);
+}
+
 void test_ho() {
     std::printf("Hippopotamus Optimization (TCC-HO)\n");
     auto shifted_sphere = [](std::span<const double> x) {
@@ -308,6 +366,7 @@ int main() {
     test_simulator_invariants();
     test_scale_invariance();
     test_fitness();
+    test_base_load_cap();
     test_ho();
     test_other_algorithms();
     std::printf("\n%d/%d checks passed\n", g_checks - g_failed, g_checks);

@@ -10,6 +10,7 @@ typedef struct tcc_island tcc_island;
 
 tcc_problem* tcc_problem_aws(const char* inputs, int t0, int t1);
 tcc_problem* tcc_problem_aws_existing(const char* inputs, int t0, int t1, const char* existing, const char* terms);
+tcc_problem* tcc_problem_aws_options(const char* inputs, int t0, int t1, const char* existing, const char* terms, const char* options);
 tcc_problem* tcc_problem_benchmark(const char* name);
 void tcc_problem_free(tcc_problem* problem);
 int tcc_problem_dim(const tcc_problem* problem);
